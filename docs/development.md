@@ -1,7 +1,7 @@
 # 开发说明
 
 「为什么这么做」与踩过的坑。代码里看得出来的常量、选择器、函数名不在这里重复；
-用户可见的行为与限制见 [README.zh-CN.md](../README.zh-CN.md)，开发规则与命令见 [CLAUDE.md](../CLAUDE.md)。
+用户可见的行为与限制见 [README.zh-CN.md](../README.zh-CN.md)，开发规则与命令见 [AGENTS.md](../AGENTS.md)。
 
 ## 挂在思源内部结构上的四处
 
