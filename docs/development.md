@@ -121,4 +121,4 @@
   摘掉，设置面板里不给入口。样例里加一类写法时，`tests/dom/rendertest.test.ts` 的语法清单要跟着加，
   否则样例会悄悄退化。
 - **预览图**：`assets/preview.css` 从思源源码编译，不手写；预览只画弹窗的常规状态，所以只有动了
-  预览画面本身才需要重跑编译与 `npm run preview`。
+  预览画面本身才需要重跑编译与 `pnpm run preview`。

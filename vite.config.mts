@@ -18,7 +18,7 @@ const root = import.meta.dirname;
 const manifest = JSON.parse(fs.readFileSync(path.join(root, "plugin.json"), "utf8")) as Record<string, unknown>;
 
 /**
- * 图标与预览图放 assets/，打包后落在包根；还没生成时先跳过，由 npm run icon / preview 产图。
+ * 图标与预览图放 assets/，打包后落在包根；还没生成时先跳过，由 pnpm run icon / preview 产图。
  */
 function packageImages(): {source: string; name: string}[] {
     return (["icon", "preview"] as const)
