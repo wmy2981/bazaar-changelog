@@ -73,6 +73,24 @@ describe("openRenderTest", () => {
             .toBe(true);
     });
 
+    it("移动端交给宿主画成底部抽屉，桌面端仍是普通弹窗", async () => {
+        // 渲染测试窗口不会顶掉前一个，按最新那个弹窗判断
+        const newestDialog = () => Array.from(document.querySelectorAll(".b3-dialog")).pop();
+        stubState.frontend = "mobile";
+        rendertest.openRenderTest({i18n: zhCN, settings: settings()});
+        await vi.waitFor(() => expect(bodyOf().textContent).toContain("渲染测试用例"));
+
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
+        expect(newestDialog()?.classList.contains("mobile-bottom-sheet-dialog")).toBe(true);
+        expect(bodyOf().querySelectorAll("a").length).toBeGreaterThan(0);
+
+        stubState.frontend = "desktop";
+        rendertest.openRenderTest({i18n: zhCN, settings: settings()});
+        await vi.waitFor(() => expect(document.querySelectorAll(".b3-dialog").length).toBe(2));
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
+        expect(newestDialog()?.classList.contains("mobile-bottom-sheet-dialog")).toBe(false);
+    });
+
     it("引用照常链接化，指向插件自己的仓库", async () => {
         rendertest.openRenderTest({i18n: zhCN, settings: settings()});
         await vi.waitFor(() => expect(bodyOf().querySelectorAll("a").length).toBeGreaterThan(0));

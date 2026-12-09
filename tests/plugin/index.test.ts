@@ -401,6 +401,25 @@ describe("GitHub 加速配置", () => {
         expect(accelerationControl("avatars").checked).toBe(true);
     });
 
+    it("移动端交给宿主画成底部抽屉，桌面端仍是普通弹窗", async () => {
+        stubState.frontend = "mobile";
+        const plugin = await createPlugin();
+        await plugin.onload();
+        await openWindow(plugin);
+
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
+        expect(document.querySelector(".b3-dialog")?.classList.contains("mobile-bottom-sheet-dialog")).toBe(true);
+        // 「取消 / 保存」照旧留在 .b3-dialog__action 里，触控按钮栏由宿主换上去
+        expect(accelerationControl("enabled")).not.toBeNull();
+        expect(document.querySelector('.b3-dialog__action [data-type="save"]')).not.toBeNull();
+
+        document.querySelector('[data-type="close"]')?.click();
+        stubState.frontend = "desktop";
+        await openWindow(plugin);
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
+        expect(document.querySelector(".b3-dialog")?.classList.contains("mobile-bottom-sheet-dialog")).toBe(false);
+    });
+
     it("分项开关收在一组里，与总开关、加速地址分开", async () => {
         const plugin = await createPlugin();
         await plugin.onload();
