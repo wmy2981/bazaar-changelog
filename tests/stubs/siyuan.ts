@@ -9,6 +9,8 @@
  *   和思源打开设置面板时才建控件的行为一致；
  * - `Dialog` 真的往 `document.body` 里插节点，`destroy()` 立刻摘掉并回调，
  *   测试因此可以直接查询弹窗 DOM；
+ * - `openMobileSheetDialog` 是宿主 3.9.0 起导出的底部抽屉接口：真身由宿主画抓手、接手势、
+ *   定高度，桩只补上宿主落在弹窗上的类名并记下每次调用，测试据此分清走的是原生还是回退；
  * - `ProtyleMethod.highlightRender` 只记下被要求高亮的容器，测试据此确认代码块交给了思源。
  *
  * 桩的可变状态挂在 `globalThis` 上：测试用 `vi.resetModules()` 拿干净的模块缓存，
@@ -27,6 +29,8 @@ interface IStubState {
     fetchPostHandler: (url: string, data: Record<string, unknown>, callback: (response: any) => void) => void;
     frontend: string;
     dialogs: any[];
+    /** 每次原生抽屉调用的参数；为空说明这次走的是自绘回退。 */
+    nativeSheetCalls: Array<Record<string, unknown>>;
     /** 每次高亮渲染的容器，测试据此确认代码块交给了思源。 */
     highlightRenderCalls: Element[];
 }
@@ -39,6 +43,7 @@ const createState = (): IStubState => ({
     fetchPostHandler: (_url, _data, callback) => callback({code: 0, data: {}}),
     frontend: "desktop",
     dialogs: [],
+    nativeSheetCalls: [],
     highlightRenderCalls: [],
 });
 
@@ -177,12 +182,7 @@ export class Dialog {
     private readonly destroyCallback?: (options?: Record<string, unknown>) => void;
     private destroyed = false;
 
-    constructor(options: {
-        title?: string;
-        content: string;
-        width?: string;
-        destroyCallback?: (options?: Record<string, unknown>) => void;
-    }) {
+    constructor(options: IDialogOptions) {
         this.options = options as Record<string, unknown>;
         this.destroyCallback = options.destroyCallback;
 
@@ -209,6 +209,26 @@ export class Dialog {
         this.destroyCallback?.(_options);
     }
 }
+
+export interface IDialogOptions {
+    title?: string;
+    content: string;
+    width?: string;
+    hideCloseIcon?: boolean;
+    destroyCallback?: (options?: Record<string, unknown>) => void;
+}
+
+/** 宿主 3.9.0 起导出的底部抽屉接口；桌面端与普通 Dialog 一样。 */
+export const openMobileSheetDialog = (
+    options: IDialogOptions & {mobileSheet?: {initiallyExpanded?: boolean}},
+): Dialog => {
+    const dialog = new Dialog(options);
+    stubState.nativeSheetCalls.push(options);
+    dialog.element.classList.add("mobile-bottom-sheet-dialog", "mobile-sheet-layout");
+    (dialog.element.querySelector(".b3-dialog__container") as HTMLElement)
+        .classList.add("mobile-bottom-sheet", "mobile-sheet-panel");
+    return dialog;
+};
 
 export const fetchPost = (
     url: string,

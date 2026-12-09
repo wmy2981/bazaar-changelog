@@ -1,37 +1,35 @@
 {
   "name": "bazaar-changelog",
-  "version": "1.2.4",
+  "version": "1.2.5",
   "description": "Show bazaar package release notes and repository CHANGELOG in SiYuan",
   "main": "index.js",
   "license": "MIT",
   "private": true,
   "scripts": {
-    "dev": "webpack --mode development",
-    "build": "webpack --mode production",
+    "dev": "vite build --mode development",
+    "build": "vite build --mode production",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "check": "npm run typecheck && npm run test && npm run build",
+    "check": "pnpm run typecheck && pnpm test && pnpm run build",
     "icon": "node scripts/render-icon.mjs",
     "preview": "node scripts/render-preview.mjs"
   },
+  "engines": {
+    "node": ">=24.0.0"
+  },
   "devDependencies": {
-    "@vitest/coverage-v8": "^5.0.5",
-    "copy-webpack-plugin": "^14.0.0",
-    "css-loader": "^7.1.5",
-    "esbuild-loader": "^4.5.0",
-    "jsdom": "^26.1.0",
-    "mini-css-extract-plugin": "^2.10.2",
-    "playwright": "^1.63.0",
-    "sass": "^1.105.1",
-    "sass-loader": "^17.0.1",
+    "@types/node": "^24.19.4",
+    "@vitest/coverage-v8": "^5.1.2",
+    "fflate": "^0.8.3",
+    "jsdom": "^31.0.1",
+    "playwright": "^1.65.1",
+    "sass": "^1.108.2",
     "sharp": "^0.35.5",
-    "siyuan": "^1.2.9",
+    "siyuan": "^1.3.0",
     "typescript": "^7.0.2",
-    "vitest": "^5.0.5",
-    "webpack": "^5.111.1",
-    "webpack-cli": "^7.2.3",
-    "zip-webpack-plugin": "^4.0.3"
+    "vite": "^8.4.0",
+    "vitest": "^5.1.2"
   }
 }

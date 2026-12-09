@@ -1,21 +1,22 @@
 import {Dialog, showMessage} from "siyuan";
-import {fetchChangelog} from "./changelog";
-import {commitURL, fetchCommits, shortSha} from "./commits";
-import type {ICommit} from "./commits";
+import {fetchChangelog} from "../api/changelog";
+import {commitURL, fetchCommits, shortSha} from "../api/commits";
+import type {ICommit} from "../api/commits";
 import {bindMobileDrawer} from "./drawer";
-import {emojiToUnicode} from "./emoji";
-import {escapeHTML} from "./escape";
-import {isMobileFrontend} from "./frontend";
+import {nativeSheetAvailable, openDialog} from "./sheet";
+import {emojiToUnicode} from "../render/emoji";
+import {escapeHTML} from "../core/escape";
+import {isMobileFrontend} from "../core/frontend";
 import {blobURL, classifyGitHubLink, commitsURL, compareWebURL, releaseURL, repoWebURL} from "./githublinks";
-import {fetchReleases, parseFullChangelogOnly, parseGithubRepo, usesAcceleration} from "./github";
-import type {IRelease, TFailureReason} from "./github";
-import {t} from "./i18n";
-import type {TI18n} from "./i18n";
-import {debug} from "./logger";
-import {applyMarkdownHTML, markdownToHTML} from "./render";
-import {linkifyGitHub} from "./references";
-import type {ISettings, TChangelogSource} from "./settings";
-import {compareVersion, isSameVersion} from "./version";
+import {fetchReleases, parseFullChangelogOnly, parseGithubRepo, usesAcceleration} from "../api/github";
+import type {IRelease, TFailureReason} from "../api/github";
+import {t} from "../core/i18n";
+import type {TI18n} from "../core/i18n";
+import {debug} from "../core/logger";
+import {applyMarkdownHTML, markdownToHTML} from "../render/render";
+import {linkifyGitHub} from "../render/references";
+import type {ISettings, TChangelogSource} from "../core/settings";
+import {compareVersion, isSameVersion} from "../core/version";
 
 const CLASS = "bazaar-release-notes";
 /** 首次加载等这么久。国内直连 GitHub 常常拿不到，等不到就给「重新获取」。 */
@@ -75,8 +76,9 @@ const openChangelogDialog = (options: IChangelogDialogOptions, repo: string) => 
     const i18n = options.i18n;
     const isMobile = isMobileFrontend();
     const confirmable = Boolean(options.onConfirm);
-    /** 移动端默认用思源原生的下方抽屉展示；设置里关掉就退回通用弹窗。 */
+    /** 移动端默认用底部抽屉展示；设置里关掉就退回通用弹窗。 */
     const drawer = isMobile && options.settings.mobileDrawer;
+    const nativeSheet = drawer && nativeSheetAvailable();
 
     currentDialog?.destroy();
     let destroyed = false;
@@ -116,6 +118,7 @@ const openChangelogDialog = (options: IChangelogDialogOptions, repo: string) => 
         confirmable,
         mobile: isMobile,
         drawer,
+        nativeSheet,
     });
 
     // 抽屉只靠下拉收回：没有右上角的关闭图标，也没有右下角的「关闭 / 取消」；
@@ -128,7 +131,7 @@ const openChangelogDialog = (options: IChangelogDialogOptions, repo: string) => 
     ${closeButton}${closeButton && confirmButton ? `<div class="fn__space"></div>` : ""}${confirmButton}
 </div>` : "";
 
-    const dialog = new Dialog({
+    const dialogOptions = {
         title: t(i18n, "changelog"),
         width: drawer ? "100%" : isMobile ? "92vw" : "600px",
         hideCloseIcon: drawer,
@@ -157,13 +160,15 @@ ${actionRow}`,
                 currentDialog = undefined;
             }
         },
-    });
+    };
+    // 宿主有原生抽屉接口时交给宿主（高度用宿主默认的半屏），否则退回自绘抽屉（见 drawer.ts）
+    const dialog = openDialog(dialogOptions, drawer);
     currentDialog = dialog;
 
     // Dialog 的 containerClassName 还没进插件 API 的类型，直接给容器加类名
     const containerElement = dialog.element.querySelector(".b3-dialog__container") as HTMLElement;
     containerElement.classList.add(CLASS);
-    if (drawer) {
+    if (drawer && !nativeSheet) {
         disposeDrawer = bindMobileDrawer({
             dialog: dialog.element,
             sheet: containerElement,

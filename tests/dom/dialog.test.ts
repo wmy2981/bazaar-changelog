@@ -1,4 +1,4 @@
-import {beforeEach, describe, expect, it, vi} from "vitest";
+import {afterEach, beforeEach, describe, expect, it, vi} from "vitest";
 import zhCN from "../../src/i18n/zh-CN.json";
 import {acceleration, settings} from "../helpers/settings";
 import {stubState} from "../stubs/siyuan";
@@ -14,15 +14,15 @@ const mocks = vi.hoisted(() => ({
     fetchCommits: vi.fn(),
 }));
 
-vi.mock("../../src/github", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("../../src/github")>();
+vi.mock("../../src/api/github", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("../../src/api/github")>();
     return {...actual, fetchReleases: mocks.fetchReleases};
 });
 
-vi.mock("../../src/changelog", () => ({fetchChangelog: mocks.fetchChangelog}));
+vi.mock("../../src/api/changelog", () => ({fetchChangelog: mocks.fetchChangelog}));
 
-vi.mock("../../src/commits", async (importOriginal) => {
-    const actual = await importOriginal<typeof import("../../src/commits")>();
+vi.mock("../../src/api/commits", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("../../src/api/commits")>();
     return {...actual, fetchCommits: mocks.fetchCommits};
 });
 
@@ -51,7 +51,7 @@ const commits = () => [
         avatar: "",
     },
 ];
-type OpenChangelog = typeof import("../../src/dialog").openChangelog;
+type OpenChangelog = typeof import("../../src/ui/dialog").openChangelog;
 let openChangelog: OpenChangelog;
 
 const dialogEl = () => document.querySelector(".b3-dialog") as HTMLElement | null;
@@ -111,7 +111,12 @@ beforeEach(async () => {
     stubState.fetchPostHandler = (_url, data, callback) => {
         callback({code: 0, data: {html: `<p>${String(data.markdown)}</p>`}});
     };
-    ({openChangelog} = await import("../../src/dialog"));
+    ({openChangelog} = await import("../../src/ui/dialog"));
+});
+
+afterEach(() => {
+    // 「宿主没有导出原生抽屉接口」那条用例临时换掉了 siyuan 桩，别带到后面的用例里
+    vi.doUnmock("../stubs/siyuan");
 });
 
 describe("打开与关闭", () => {
@@ -765,6 +770,8 @@ describe("正文里的链接", () => {
 describe("移动端底部抽屉", () => {
     const dialogOptions = () => (stubState.dialogs[0] as unknown as {options: Record<string, unknown>}).options;
     const sheetOf = () => requiredDialog().querySelector(".b3-dialog__container") as HTMLElement;
+    /** 插件自绘抽屉的抓手；走宿主原生抽屉时不存在。 */
+    const handleOf = () => sheetOf().querySelector(".bazaar-release-notes__handle");
 
     it("设置里关掉时，移动端仍是普通弹窗", async () => {
         stubState.frontend = "mobile";
@@ -776,13 +783,50 @@ describe("移动端底部抽屉", () => {
         expect(control("close")).not.toBeNull();
     });
 
-    it("移动端默认就开抽屉，不用去设置里拨", async () => {
+    it("移动端默认就开抽屉：宿主导出了原生抽屉接口时交给宿主画", async () => {
         stubState.frontend = "mobile";
         open();
         await expectBody("修了 #12");
 
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
         expect(requiredDialog().classList.contains("mobile-bottom-sheet-dialog")).toBe(true);
         expect(sheetOf().classList.contains("mobile-bottom-sheet")).toBe(true);
+        // 抓手、高度与手势都由宿主接管，插件不再往容器上叠自绘那一套
+        expect(sheetOf().classList.contains("bazaar-release-notes--drawer")).toBe(false);
+        expect(handleOf()).toBeNull();
+        expect(sheetOf().style.height).toBe("");
+    });
+
+    it("原生抽屉用宿主默认的半屏高度，不强制展开", async () => {
+        stubState.frontend = "mobile";
+        open();
+        await expectBody("修了 #12");
+
+        expect(stubState.nativeSheetCalls[0].mobileSheet).toBeUndefined();
+    });
+
+    it("宿主没有导出原生抽屉接口时回退到自绘抽屉，不报错", async () => {
+        stubState.frontend = "mobile";
+        // 旧版本的 `siyuan` 模块上没有这一项
+        vi.doMock("../stubs/siyuan", async (importOriginal) => {
+            const actual = await importOriginal<typeof import("../stubs/siyuan")>();
+            return {...actual, openMobileSheetDialog: undefined};
+        });
+        vi.resetModules();
+        ({openChangelog} = await import("../../src/ui/dialog"));
+        open();
+        await expectBody("修了 #12");
+
+        expect(stubState.nativeSheetCalls).toHaveLength(0);
+        expect(requiredDialog().classList.contains("mobile-bottom-sheet-dialog")).toBe(true);
+        expect(sheetOf().classList.contains("mobile-bottom-sheet")).toBe(true);
+        expect(sheetOf().classList.contains("bazaar-release-notes--drawer")).toBe(true);
+        expect(handleOf()).not.toBeNull();
+        // 自绘抽屉的下拉收回仍由插件自己接
+        fireTouch(handleOf() as HTMLElement, "touchstart", 100);
+        fireTouch(handleOf() as HTMLElement, "touchmove", 700);
+        fireTouch(handleOf() as HTMLElement, "touchend", 700);
+        expect(dialogEl()).toBeNull();
     });
 
     it("打开后贴合屏幕两侧、没有关闭按钮", async () => {
@@ -795,7 +839,7 @@ describe("移动端底部抽屉", () => {
         // 右上角的关闭图标由 Dialog 自己按这个选项省掉
         expect(dialogOptions().hideCloseIcon).toBe(true);
         expect(sheetOf().classList.contains("mobile-bottom-sheet")).toBe(true);
-        expect(sheetOf().querySelector(".bazaar-release-notes__handle")).not.toBeNull();
+        expect(handleOf()).toBeNull();
         expect(control("close")).toBeNull();
         expect(requiredDialog().querySelector(".b3-dialog__action")).toBeNull();
     });
@@ -809,23 +853,12 @@ describe("移动端底部抽屉", () => {
         expect(control("close")).toBeNull();
     });
 
-    it("往下拉抓手就收回抽屉", async () => {
-        stubState.frontend = "mobile";
-        open({settings: settings({mobileDrawer: true})});
-        await expectBody("修了 #12");
-        const handle = sheetOf().querySelector(".bazaar-release-notes__handle") as HTMLElement;
-
-        fireTouch(handle, "touchstart", 100);
-        fireTouch(handle, "touchmove", 700);
-        fireTouch(handle, "touchend", 700);
-        expect(dialogEl()).toBeNull();
-    });
-
     it("桌面端不受这个设置影响", async () => {
         open({settings: settings({mobileDrawer: true})});
         await expectBody("修了 #12");
 
         expect(requiredDialog().classList.contains("mobile-bottom-sheet-dialog")).toBe(false);
         expect(dialogOptions().width).toBe("600px");
+        expect(stubState.nativeSheetCalls).toHaveLength(0);
     });
 });

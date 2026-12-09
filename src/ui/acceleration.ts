@@ -1,10 +1,11 @@
-import {Dialog} from "siyuan";
-import {escapeHTML} from "./escape";
-import {normalizeAccelerationURL} from "./github";
-import {t} from "./i18n";
-import type {TI18n} from "./i18n";
-import {debug} from "./logger";
-import type {IGithubAcceleration} from "./settings";
+import {escapeHTML} from "../core/escape";
+import {normalizeAccelerationURL} from "../api/github";
+import {isMobileFrontend} from "../core/frontend";
+import {t} from "../core/i18n";
+import type {TI18n} from "../core/i18n";
+import {debug} from "../core/logger";
+import type {IGithubAcceleration} from "../core/settings";
+import {openDialog} from "./sheet";
 
 const CLASS = "bazaar-acceleration";
 
@@ -35,10 +36,7 @@ export const openAccelerationDialog = (options: IAccelerationDialogOptions) => {
     <input class="b3-switch" type="checkbox" data-type="${name}" aria-label="${escapeHTML(label)}"${
         checked ? " checked" : ""}>
 </div>`;
-    const dialog = new Dialog({
-        title: t(i18n, "githubAcceleration"),
-        width: "560px",
-        content: `<div class="b3-dialog__content ${CLASS}">
+    const content = `<div class="b3-dialog__content ${CLASS}">
     ${switches("enabled", t(i18n, "githubAccelerationEnabled"), options.value.enabled)}
     <div class="${CLASS}__row">
         <span class="${CLASS}__label">${escapeHTML(t(i18n, "githubAccelerationURL"))}</span>
@@ -54,8 +52,9 @@ export const openAccelerationDialog = (options: IAccelerationDialogOptions) => {
     <button class="b3-button b3-button--cancel" data-type="close">${escapeHTML(t(i18n, "cancel"))}</button>
     <div class="fn__space"></div>
     <button class="b3-button b3-button--text" data-type="save">${escapeHTML(t(i18n, "save"))}</button>
-</div>`,
-    });
+</div>`;
+    // 移动端交给宿主画成底部抽屉，旧宿主退回普通弹窗
+    const dialog = openDialog({title: t(i18n, "githubAcceleration"), width: "560px", content}, isMobileFrontend());
 
     const pick = <T extends Element>(type: string): T =>
         dialog.element.querySelector(`[data-type="${type}"]`) as T;

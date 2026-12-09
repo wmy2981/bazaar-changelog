@@ -294,8 +294,10 @@
   }
 }
 
-// 移动端底部抽屉：外观全借思源原生的 `.mobile-bottom-sheet-dialog` / `.mobile-bottom-sheet`，
-// 这里只覆盖原生抽屉 60vh 的上限（高度由 drawer.ts 按视口比例写成行内值）。
+// 移动端底部抽屉的自绘回退（宿主没有导出原生抽屉接口时才用，见 drawer.ts）：外观全借思源原生的
+// `.mobile-bottom-sheet-dialog` / `.mobile-bottom-sheet`，这里只覆盖原生抽屉 60vh 的上限
+// （高度由 drawer.ts 按视口比例写成行内值）。走宿主原生抽屉时不加 `bazaar-release-notes--drawer`，
+// 高度完全由宿主定，这条规则不生效。
 // 原生规则的选择器是两个类，这里把类名重复一次压过它，免得依赖两张样式表的先后顺序。
 .mobile-bottom-sheet-dialog.mobile-bottom-sheet-dialog .bazaar-release-notes--drawer {
   // 首帧兜底：bind 之后高度由 drawer.ts 按视口比例（DEFAULT_RATIO）写成行内值
@@ -304,7 +306,7 @@
   padding-top: 0;
 }
 
-// 抓手：原生类负责画那道横杠，这里只说明它可以拖
+// 抓手：原生类负责画那道横杠，这里只说明它可以拖（仅自绘回退路径会挂这个类名）
 .bazaar-release-notes__handle {
   cursor: grab;
   touch-action: none;

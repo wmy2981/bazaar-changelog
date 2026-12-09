@@ -16,17 +16,22 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           # 需要完整历史与全部 tag 才能比较版本、生成发行说明
           fetch-depth: 0
           fetch-tags: true
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v6
         with:
-          node-version: 20
-          cache: npm
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
 
       - name: Check version consistency
         id: version
@@ -40,17 +45,12 @@ jobs:
           fi
           echo "version=$plugin_version" >> "$GITHUB_OUTPUT"
 
-      # lockfile 里的 resolved 指向 npmmirror；GitHub runner 上镜像偶发 500 会卡住安装，
-      # 这里把地址换成官方 registry 再装（版本与 integrity 不变）。
-      - name: Use the official registry
-        run: sed -i 's#https://registry.npmmirror.com#https://registry.npmjs.org#g' package-lock.json
-
       - name: Install dependencies
-        run: npm ci
+        run: pnpm install --frozen-lockfile
 
       - name: Build
         id: build
-        run: npm run build
+        run: pnpm run build
 
       - name: Compare with the latest tag
         id: compare
@@ -100,7 +100,7 @@ jobs:
       # 版本校验失败（不一致或降级）时也会执行，产物始终可从 Actions 页面下载
       - name: Upload package
         if: always() && steps.build.outcome == 'success'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: package
           path: package.zip
