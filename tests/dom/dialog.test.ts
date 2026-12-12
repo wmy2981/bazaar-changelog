@@ -844,11 +844,41 @@ describe("移动端底部抽屉", () => {
         expect(requiredDialog().querySelector(".b3-dialog__action")).toBeNull();
     });
 
-    it("确认更新的弹窗里只留「更新」，没有「取消」", async () => {
+    it("确认更新的抽屉里左边是「取消」、右边是「更新」", async () => {
         stubState.frontend = "mobile";
         open({settings: settings({mobileDrawer: true}), onConfirm: () => undefined});
         await expectBody("修了 #12");
 
+        const cancel = control("close");
+        const confirm = control("confirm");
+        expect(stubState.nativeSheetCalls).toHaveLength(1);
+        // 「取消」用思源原生的灰色按钮类，排在「更新」前面
+        expect(cancel.classList.contains("b3-button--cancel")).toBe(true);
+        expect(cancel.textContent).toBe("取消");
+        expect(confirm.textContent).toBe("更新");
+        expect(cancel.compareDocumentPosition(confirm) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+
+        // 点「取消」只关抽屉，不触发更新
+        const onConfirm = vi.fn();
+        open({settings: settings({mobileDrawer: true}), onConfirm});
+        await expectBody("修了 #12");
+        click(control("close"));
+        expect(dialogEl()).toBeNull();
+        expect(onConfirm).not.toHaveBeenCalled();
+    });
+
+    it("旧宿主的自绘抽屉里确认更新时只留「更新」，没有「取消」", async () => {
+        stubState.frontend = "mobile";
+        vi.doMock("../stubs/siyuan", async (importOriginal) => {
+            const actual = await importOriginal<typeof import("../stubs/siyuan")>();
+            return {...actual, openMobileSheetDialog: undefined};
+        });
+        vi.resetModules();
+        ({openChangelog} = await import("../../src/ui/dialog"));
+        open({settings: settings({mobileDrawer: true}), onConfirm: () => undefined});
+        await expectBody("修了 #12");
+
+        expect(handleOf()).not.toBeNull();
         expect(control("confirm").textContent).toBe("更新");
         expect(control("close")).toBeNull();
     });
