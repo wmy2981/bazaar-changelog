@@ -121,9 +121,9 @@ const openChangelogDialog = (options: IChangelogDialogOptions, repo: string) => 
         nativeSheet,
     });
 
-    // 抽屉只靠下拉收回：没有右上角的关闭图标，也没有右下角的「关闭 / 取消」；
-    // 需要确认更新时保住「更新」那一个按钮，否则那一排按钮整个不要
-    const closeButton = drawer ? "" : `<button class="b3-button b3-button--cancel" data-type="close">${
+    // 抽屉只靠下拉收回：没有右上角的关闭图标，右下角也不放「关闭」；
+    // 需要确认更新时，宿主原生抽屉在「更新」左边留一个「取消」（宿主把它排成左灰右主），自绘抽屉只留「更新」
+    const closeButton = drawer && !(nativeSheet && confirmable) ? "" : `<button class="b3-button b3-button--cancel" data-type="close">${
         escapeHTML(t(i18n, confirmable ? "cancel" : "close"))}</button>`;
     const confirmButton = confirmable ? `<button class="b3-button b3-button--text" data-type="confirm">${
         escapeHTML(t(i18n, "update"))}</button>` : "";
