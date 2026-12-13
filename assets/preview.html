@@ -3,83 +3,197 @@
 <head>
 <meta charset="utf-8">
 <title>集市更新日志</title>
-<link rel="stylesheet" href="preview.css">
+<!--PREVIEW_STYLES-->
 <style>
-    /* 预览画面固定 1024x768，不出现滚动条；思源原生样式见 assets/preview.css。 */
+    /* 预览画面固定 1024x768，不出现滚动条；思源本体与插件样式由 render-preview.mjs 自动注入。 */
     body {
         width: 1024px;
         height: 768px;
         margin: 0;
         padding: 0;
         overflow: hidden;
-        background-color: var(--b3-theme-background);
+        position: relative;
+        background-color: var(--b3-body-background, var(--b3-theme-surface));
     }
 
-    .preview-scene {
-        position: relative;
-        width: 1024px;
-        height: 768px;
+    .toolbar {
+        padding-left: 5px;
+        width: 100%;
+    }
+
+    .layout {
+        display: flex;
+        flex: 1;
+        min-height: 0;
         overflow: hidden;
     }
 
-    /* 思源打开 Dialog 时会用递增的 z-index 把弹窗放到最上层，这里照做 */
-    .preview-scene > .b3-dialog {
+    .layout__center {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        background-color: var(--b3-theme-background);
+        border-radius: var(--b3-border-radius-b);
+        overflow: hidden;
+    }
+
+    .layout-tab-bar {
+        display: flex;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .protyle-mock {
+        padding: 24px 96px 0;
+    }
+
+    .protyle-mock__title {
+        font-size: 25px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: var(--b3-theme-on-background);
+    }
+
+    .protyle-mock__p {
+        margin-top: 12px;
+        font-size: 16px;
+        line-height: 1.625;
+        color: var(--b3-theme-on-surface);
+    }
+
+    .status {
+        display: flex;
+        align-items: center;
+        width: 100%;
+        box-sizing: border-box;
+    }
+
+    .status__counter {
+        margin-left: auto;
+        display: flex;
+        gap: 12px;
+        padding-right: 8px;
+    }
+
+    /* 思源打开 Dialog 时会用递增的 z-index 把弹窗放到最上层 */
+    .b3-dialog {
         z-index: 10;
     }
 </style>
 </head>
-<body>
-<!-- 预览页没有思源的图标 sprite，这里补上「在 GitHub 中打开」用的那一个符号 -->
-<svg xmlns="http://www.w3.org/2000/svg" style="display: none">
-    <symbol id="iconGlobe" stroke-width="1.7" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">
-        <circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/>
-    </symbol>
-</svg>
-<div class="preview-scene">
-    <!-- 「更新日志」弹窗：元素结构与思源 Dialog 生成的一致，类名全部用思源原生类 -->
-    <div class="b3-dialog b3-dialog--open">
-        <div class="b3-dialog__scrim"></div>
-        <div role="dialog" aria-modal="true" aria-labelledby="dialog-title-preview" tabindex="-1" class="b3-dialog__container bazaar-release-notes" style="width: 600px; height: auto">
-            <svg class="b3-dialog__close fn__none"><use xlink:href="#iconCloseRound"></use></svg>
-            <div id="dialog-title-preview" class="resize__move b3-dialog__header">更新日志</div>
-            <div class="b3-dialog__body">
-                <div class="bazaar-release-notes__head">
-                    <span class="bazaar-release-notes__label">来源</span>
-                    <select class="b3-select bazaar-release-notes__select bazaar-release-notes__select--source">
-                        <option selected>发行说明</option>
-                        <option>CHANGELOG</option>
-                        <option>提交记录</option>
+<body class="body--win32 fn__flex-column">
+<!-- 思源主窗口背景：顶栏 + 停靠栏 + 页签 + 正文 + 状态栏 -->
+<div id="toolbar" class="toolbar fn__flex">
+    <div class="toolbar__item"><span class="toolbar__text">SiYuan</span><svg class="toolbar__svg"><use xlink:href="#iconDown"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconCloudSucc"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconCalendarPlus"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconRiffCard"></use></svg></div>
+    <div class="toolbar__item toolbar__item--disabled"><svg><use xlink:href="#iconBack"></use></svg></div>
+    <div class="toolbar__item toolbar__item--disabled"><svg><use xlink:href="#iconForward"></use></svg></div>
+    <div id="drag" class="fn__flex-1 fn__ellipsis">集市更新日志</div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconPlugin"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconTerminal"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconSearch"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconLight"></use></svg></div>
+    <div class="toolbar__item"><svg><use xlink:href="#iconMore"></use></svg></div>
+    <div class="fn__flex">
+        <div class="toolbar__item toolbar__item--win"><svg><use xlink:href="#iconMin"></use></svg></div>
+        <div class="toolbar__item toolbar__item--win"><svg><use xlink:href="#iconMax"></use></svg></div>
+        <div class="toolbar__item toolbar__item--win toolbar__item--close"><svg><use xlink:href="#iconClose"></use></svg></div>
+    </div>
+</div>
+<div class="layout">
+    <div class="dock">
+        <div class="dock__item dock__item--active"><svg><use xlink:href="#iconFiles"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconOutline"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconInbox"></use></svg></div>
+        <div class="dock__split"></div>
+        <div class="dock__item"><svg><use xlink:href="#iconBookmark"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconTag"></use></svg></div>
+        <div class="dock__split"></div>
+        <div class="dock__item"><svg><use xlink:href="#iconSparkles"></use></svg></div>
+        <div class="dock__item"><svg><use xlink:href="#iconGraph"></use></svg></div>
+    </div>
+    <div class="layout__center">
+        <ul class="layout-tab-bar fn__flex">
+            <li class="item item--focus">
+                <svg class="item__graphic"><use xlink:href="#iconBazaar"></use></svg>
+                <span class="item__text">集市更新日志</span>
+                <span class="item__close"><svg><use xlink:href="#iconClose"></use></svg></span>
+            </li>
+        </ul>
+        <div class="protyle-mock">
+            <div class="protyle-mock__title">集市更新日志</div>
+            <div class="protyle-mock__p">在思源中直接查看集市包的 GitHub 发行说明、仓库 CHANGELOG 与提交记录，并在弹窗中确认更新。</div>
+        </div>
+    </div>
+</div>
+<div id="status" class="status fn__flex">
+    <span class="status__msg">已同步</span>
+    <span class="status__counter"><span>1234 字</span><span>42 行</span></span>
+</div>
+
+<!-- 「更新日志」弹窗：元素结构与 src/ui/dialog.ts 及思源 Dialog 生成的完全一致 -->
+<div class="b3-dialog b3-dialog--open">
+    <div class="b3-dialog__scrim"></div>
+    <div role="dialog" aria-modal="true" aria-labelledby="dialog-title-preview" tabindex="-1" class="b3-dialog__container bazaar-release-notes" style="width: 600px; height: auto">
+        <svg class="b3-dialog__close"><use xlink:href="#iconCloseRound"></use></svg>
+        <div id="dialog-title-preview" class="resize__move b3-dialog__header">更新日志</div>
+        <div class="b3-dialog__body">
+            <div class="bazaar-release-notes__head">
+                <span class="bazaar-release-notes__label">来源</span>
+                <select class="b3-select bazaar-release-notes__select bazaar-release-notes__select--source" data-type="source">
+                    <option value="releaseNotes" selected>发行说明</option>
+                    <option value="changelog">CHANGELOG</option>
+                    <option value="commits">提交记录</option>
+                </select>
+                <div class="bazaar-release-notes__controls">
+                    <span class="bazaar-release-notes__label" data-type="version-label">版本</span>
+                    <select class="b3-select bazaar-release-notes__select" data-type="version">
+                        <option value="v1.2.6" selected>v1.2.6 (最新)</option>
+                        <option value="v1.2.5">v1.2.5</option>
+                        <option value="v1.2.4">v1.2.4</option>
                     </select>
-                    <span class="bazaar-release-notes__label">版本</span>
-                    <select class="b3-select bazaar-release-notes__select">
-                        <option selected>v0.2.0 (最新)</option>
-                        <option>v0.1.1</option>
-                        <option>v0.1.0</option>
-                    </select>
-                    <button type="button" class="b3-button b3-button--outline b3-button--icon bazaar-release-notes__open ariaLabel" data-position="north" aria-label="在 GitHub 中打开"><svg><use xlink:href="#iconGlobe"></use></svg></button>
+                    <button type="button" class="b3-button b3-button--cancel b3-button--icon bazaar-release-notes__open ariaLabel" data-position="north" data-type="open" aria-label="在 GitHub 中打开"><svg><use xlink:href="#iconGlobe"></use></svg></button>
                 </div>
-                <div class="bazaar-release-notes__body b3-typography">
-                    <p>这次把集市包的发行说明、仓库 CHANGELOG 与提交记录合到同一个弹窗里，更新也在弹窗里确认。</p>
-                    <h2>新增</h2>
-                    <ul>
-                        <li>集市包详情页的版本号变成可点开的入口。</li>
-                        <li>弹窗顶部可在发行说明、仓库 CHANGELOG 与两个版本之间的提交记录之间切换。</li>
-                        <li>提交记录一行一条，点 7 位短哈希跳转到 GitHub 上的这条提交。</li>
-                    </ul>
-                    <h2>改进</h2>
-                    <ul>
-                        <li>同一行右侧的图标按钮打开当前内容在 GitHub 上的位置。</li>
-                        <li>发行说明里的 #123 与 @user 直接渲染成 GitHub 链接。</li>
-                    </ul>
-                    <p>完整说明见 <a href="https://github.com/wmy2981/bazaar-changelog" target="_blank" rel="noopener noreferrer">bazaar-changelog</a>。</p>
-                </div>                <div class="b3-dialog__action">
-                    <button class="b3-button b3-button--cancel">取消</button>
-                    <div class="fn__space"></div>
-                    <button class="b3-button b3-button--text">更新</button>
-                </div>
+            </div>
+            <div class="bazaar-release-notes__body b3-typography">
+                <p>在思源内直接查看集市包的 GitHub 发行说明、仓库 CHANGELOG 与提交记录，并在同一弹窗中确认更新。</p>
+                <h2>新增</h2>
+                <ul>
+                    <li>集市包详情页的版本号支持直接点击打开更新日志弹窗。</li>
+                    <li>弹窗顶部可在发行说明、CHANGELOG 与两个版本之间的提交记录间切换。</li>
+                    <li>提交记录一行一条，点击 7 位短哈希可跳转至对应 GitHub 提交，点击整行展开完整信息。</li>
+                </ul>
+                <h2>改进</h2>
+                <ul>
+                    <li>右侧图标按钮可直接打开当前内容在 GitHub 上的对应页面。</li>
+                    <li>正文中的 <a class="bazaar-reference-link bazaar-reference-link--web" href="https://github.com/wmy2981/bazaar-changelog/issues/44">#44</a> 与 <a class="bazaar-reference-link bazaar-reference-link--web" href="https://github.com/wmy2981">@wmy2981</a> 自动渲染为可点击的 GitHub 链接。</li>
+                </ul>
+                <p>完整说明见 <a href="https://github.com/wmy2981/bazaar-changelog" target="_blank" rel="noopener noreferrer">bazaar-changelog</a>。</p>
+            </div>
+            <div class="b3-dialog__action">
+                <button class="b3-button b3-button--cancel" data-type="close">取消</button>
+                <div class="fn__space"></div>
+                <button class="b3-button b3-button--text" data-type="confirm">更新</button>
             </div>
         </div>
     </div>
 </div>
+<script src="icon.js"></script>
+<script>
+    // 与 src/ui/dialog.ts 的 fitSelectWidth 一致：按当前选中项文字宽度收缩来源下拉
+    (() => {
+        const select = document.querySelector('[data-type="source"]');
+        const text = select?.selectedOptions[0]?.textContent || "";
+        const context = document.createElement("canvas").getContext("2d");
+        if (!select || !text || !context) return;
+        const style = getComputedStyle(select);
+        context.font = `${style.fontStyle} ${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const padding = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
+        select.style.width = `${Math.ceil(context.measureText(text).width + padding)}px`;
+    })();
+</script>
 </body>
 </html>
