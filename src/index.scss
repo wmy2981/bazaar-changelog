@@ -8,7 +8,7 @@
 
   &__head {
     align-items: center;
-    border-bottom: 1px solid var(--b3-theme-surface-lighter);
+    border-bottom: 1px solid var(--b3-border-color);
     display: flex;
     flex: 0 0 auto;
     flex-wrap: wrap;
@@ -89,11 +89,13 @@
     margin-top: 4px;
   }
 
-  // 提示后面的动作（重新获取 / 查看提交记录）：与正文里的链接同一样式
+  // 提示后面的动作（重新获取 / 查看提交记录）：与正文里的链接同一样式。
+  // 文字链接一律取主题的「链接用主色」：新版内置主题把填充用的主色调暗、文字链接单独给了一个更亮的色
+  // （思源的 a 标签就是这么取的）；旧版主题没有这个变量时退回主色。
   &__link {
     background-color: transparent;
     border: 0;
-    color: var(--b3-theme-primary);
+    color: var(--b3-theme-primary-text, var(--b3-theme-primary));
     cursor: pointer;
     font-family: inherit;
     font-size: inherit;
@@ -115,7 +117,7 @@
 
     // 相邻两行之间加一条淡分隔线，扫读时不容易串行
     & + & {
-      border-top: 1px solid var(--b3-theme-surface-lighter);
+      border-top: 1px solid var(--b3-border-color);
     }
 
     .b3-list-item {
@@ -180,7 +182,7 @@
   }
 
   &__hash-link {
-    color: var(--b3-theme-primary);
+    color: var(--b3-theme-primary-text, var(--b3-theme-primary));
     text-decoration: none;
 
     &:hover {
@@ -322,7 +324,7 @@
   }
 
   &--web {
-    color: var(--b3-theme-primary);
+    color: var(--b3-theme-primary-text, var(--b3-theme-primary));
     text-decoration: underline;
   }
 }
@@ -355,7 +357,7 @@
 
   // 分项开关：从属于总开关，靠缩进、次要色与更紧的行距和上面两项分开
   &__items {
-    border-left: 2px solid var(--b3-theme-surface-lighter);
+    border-left: 2px solid var(--b3-border-color);
     margin: 4px 0 0 8px;
     padding-left: 16px;
 
@@ -370,11 +372,11 @@
   }
 }
 
-// 集市包详情页「集市信息 - 版本」的值：与同页资源链接同色，做成可点开的按钮。
+// 集市包详情页「集市信息 - 版本」的值：与同页资源链接同色（宿主 a 标签的取法），做成可点开的按钮。
 .item__version-link {
   background-color: transparent;
   border: 0;
-  color: var(--b3-theme-primary);
+  color: var(--b3-theme-primary-text, var(--b3-theme-primary));
   cursor: pointer;
   font-family: inherit;
   font-size: inherit;
