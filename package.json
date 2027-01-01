@@ -1,6 +1,6 @@
 {
   "name": "bazaar-changelog",
-  "version": "1.2.7",
+  "version": "1.2.8",
   "description": "Show bazaar package release notes and repository CHANGELOG in SiYuan",
   "main": "index.js",
   "license": "MIT",
